@@ -1,0 +1,247 @@
+from itertools import filterfalse
+import random
+
+class Compilation:
+  def __init__(self):
+    self.SYSLET = {}
+    self.task = [""]
+    self.taskType = [""]
+
+  def COMP(self, script):
+    line = 0
+    SYSc = 0
+    oldtask = [""]
+    isText = False
+
+
+    # Полезные функции ✍(◔◡◔)
+    # Сокращение задачи! очинь важна
+    def cut_task(task, dir, direc):
+      new_task = ""
+      for x in range(len(task)):
+        if x not in direc and direc != [] or x in dir and dir != []:
+          new_task += task[x]
+      return new_task
+
+
+    # script.(?)
+    def script_(task):
+      if ".type(" in task:
+        return int(cut_task(task, [12], [])), "script.type"
+
+
+    # var (type) (name) = (value)
+    def var_(task):
+      varType = None
+      lenthType = 0
+
+      if "int" in task:
+        varType = int
+        lenthType = [3, 4, 5]
+      elif "string" in task:
+        varType = str
+        lenthType = [3, 4, 5, 6, 7, 8]
+      elif "str" in task:
+        varType = str
+        lenthType = [3, 4, 5]
+      elif "float" in task:
+        varType = float
+        lenthType = [3, 4, 5, 6, 7]
+      elif "bool" in task:
+        varType = bool
+        lenthType = [3, 4, 5, 6]
+      else:
+        print("Unknown type")
+        return "Unknown type", "Unknown type"
+
+      return cut_task(task, [], [0, 1, 2] + lenthType), ["var", varType]
+
+
+    # console.(?)
+    def console_(task):
+      if ".print(" in task:
+        text = cut_task(task, [], [0,1,2,3,4,5,6,7,8,9,10,11,12,13])[:-1]
+        return text, "console.print"
+
+
+
+    # Превращаем скрипт в удобный список
+    for sym in script:
+      if isText == False:
+        if sym == " ":
+          continue
+        if sym == "\n":
+          line += 1
+          oldtask.append("")
+        elif sym == '"':
+          isText = True
+          oldtask[line] += f"SYSLET{SYSc}"
+          self.SYSLET[f"SYSLET{SYSc}"] = ""
+        else:
+          oldtask[line] += sym
+
+      else:
+        if sym == '"':
+          isText = False
+          SYSc += 1
+        else:
+          self.SYSLET[f"SYSLET{SYSc}"] += sym
+    line = -1
+
+
+    #print(oldtask)
+    # Компиляция кода под машиный язык
+    for sym in oldtask:
+      line += 1
+      self.task.append("")
+      self.taskType.append("")
+      if sym == "":
+        continue
+      elif "script." in sym:
+        self.task[line], self.taskType[line] = script_(sym)
+      elif "var" in sym:
+        self.task[line], self.taskType[line] = var_(sym)
+      elif "console." in sym:
+        self.task[line], self.taskType[line] = console_(sym)
+
+    return self.SYSLET, self.task, self.taskType
+
+
+
+
+
+
+
+class BaseW:
+  def __init__(self, SLET, tasks, tasks_TYPE):
+    self.script_type = 0
+    self.vars = {}
+    self.SYSLET = SLET
+    self.task = tasks
+    self.taskType = tasks_TYPE
+
+
+  def find_vars(self, text, isList=False):
+    ansList = []
+    indx = -1
+    answer = ""
+    lets = [""]
+    let = 0
+    for x in text:
+      if x == "+":
+        lets.append("")
+        let += 1
+      else:
+        lets[let] += x
+
+    for let in lets:
+      ansList.append("")
+      null = True
+      indx += 1
+      for x in self.SYSLET:
+        if x == let:
+          answer += str(self.SYSLET[x])
+          null = False
+
+      for x in self.vars:
+        if x == let:
+          answer += str(self.vars[x])
+          null = False
+
+      if null == True:
+        answer += let
+      if isList == True and answer != "":
+        ansList[indx] = answer
+        answer = ""
+
+    if isList == False:
+      return answer
+    else:
+      return ansList
+
+
+  # console.(?)
+  def console_(self, nText):
+    if ".print" in self.taskType[nText]:
+      print(self.find_vars(self.task[nText]))
+
+
+  # var
+  def var_(self, nText):
+    nameVar = ""
+    isText = False
+    value = ""
+    varType = self.taskType[nText][1]
+    if varType == bool:
+      value = bool
+
+    for x in self.task[nText]:
+      if x == "=":
+        isText = not isText
+      elif isText == True:
+        if value == bool:
+          if "=True" in self.task[nText]:
+            value = True
+          elif "=False" in self.task[nText]:
+            value = False
+          self.vars[nameVar] = value
+          return
+
+        value += x
+      elif isText == False:
+        nameVar += x
+
+
+    newVal = self.find_vars(value, isList = True)
+
+    try:
+      if varType == str:
+        answer = ""
+      else:
+        answer = varType(0)
+      for x in newVal:
+        answer += varType(x)
+
+      self.vars[nameVar] = varType(answer)
+    except ValueError:
+      print(f"Wrong value {value} for var {nameVar}")
+      return False
+
+
+  def run(self):
+    for x in range(len(self.task)):
+      if self.script_type == 1:
+        if self.taskType[x] == "":
+          continue
+        if "console." in self.taskType[x]:
+          self.console_(x)
+        if "var" == self.taskType[x][0]:
+          self.var_(x)
+
+      if self.taskType[x] == "script.type":
+        self.script_type = self.task[x]
+        if self.script_type == 0:
+          print("\n---END SCRIPT---")
+        elif self.script_type == 1:
+          print("---START SCRIPT---\n")
+
+    #print(self.vars)
+
+
+
+script = """
+script.type(1)
+
+var int x = 2
+console.print("ABC" + x)
+
+script.type(0)
+"""
+
+Comp = Compilation()
+SYSTEM_VARS, TASKS, TASKS_TYPE = Comp.COMP(script)
+
+BASE_W = BaseW(SYSTEM_VARS, TASKS, TASKS_TYPE)
+# print(TASKS_TYPE)
+# print(TASKS)
+BASE_W.run()
